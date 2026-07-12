@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="referrer" content="no-referrer">
+    <meta http-equiv="Cache-Control" content="no-store, max-age=0">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; connect-src 'none'; img-src 'none'">
+    <title>Retour bancaire — Compta Connect</title>
+    <link rel="stylesheet" href="../styles.css">
+  </head>
+  <body>
+    <main>
+      <p class="eyebrow">COMPTA CONNECT</p>
+      <h1>Retour de connexion bancaire</h1>
+      <div id="result" aria-live="polite"></div>
+      <noscript>
+        <p class="notice">JavaScript est nécessaire pour lire et retirer le code de retour de cette page.</p>
+      </noscript>
+      <p><a href="../">Retour à l’accueil</a></p>
+    </main>
+    <script>
+      (() => {
+        "use strict";
+
+        const result = document.getElementById("result");
+        const originalURL = window.location.href;
+        const url = new URL(originalURL);
+        const code = url.searchParams.get("code");
+        const state = url.searchParams.get("state");
+        const error = url.searchParams.get("error");
+        const errorDescription = url.searchParams.get("error_description");
+
+        const appendText = (parent, tagName, value) => {
+          const element = document.createElement(tagName);
+          element.textContent = value;
+          parent.append(element);
+          return element;
+        };
+
+        const copy = async (value, button) => {
+          try {
+            await navigator.clipboard.writeText(value);
+          } catch (_) {
+            const field = document.createElement("textarea");
+            field.value = value;
+            field.setAttribute("readonly", "");
+            field.style.position = "fixed";
+            field.style.opacity = "0";
+            document.body.append(field);
+            field.select();
+            document.execCommand("copy");
+            field.remove();
+          }
+          button.textContent = "Copié";
+          window.setTimeout(() => { button.textContent = button.dataset.label; }, 1800);
+        };
+
+        if (error) {
+          const message = document.createElement("p");
+          message.className = "notice";
+          appendText(message, "strong", "La banque a refusé ou interrompu l’autorisation. ");
+          appendText(message, "span", errorDescription || `Erreur : ${error}`);
+          result.append(message);
+        } else if (!code || !state) {
+          const message = document.createElement("p");
+          message.className = "notice";
+          message.textContent = "Aucun code ou état de retour valide n’a été trouvé. Retournez dans Compta et recommencez la connexion.";
+          result.append(message);
+        } else {
+          const confirmation = document.createElement("p");
+          confirmation.className = "success";
+          confirmation.textContent = "Autorisation reçue. Copiez l’URL de retour complète dans Compta, puis fermez cet onglet.";
+          result.append(confirmation);
+
+          const details = document.createElement("dl");
+          const codeTerm = appendText(details, "dt", "Code");
+          codeTerm.id = "code-label";
+          const codeValue = appendText(details, "dd", code);
+          codeValue.setAttribute("aria-labelledby", "code-label");
+          const stateTerm = appendText(details, "dt", "État");
+          stateTerm.id = "state-label";
+          const stateValue = appendText(details, "dd", state);
+          stateValue.setAttribute("aria-labelledby", "state-label");
+          result.append(details);
+
+          const actions = document.createElement("div");
+          actions.className = "actions";
+          const urlButton = document.createElement("button");
+          urlButton.type = "button";
+          urlButton.dataset.label = "Copier l’URL de retour complète";
+          urlButton.textContent = urlButton.dataset.label;
+          urlButton.addEventListener("click", () => copy(originalURL, urlButton));
+          actions.append(urlButton);
+          result.append(actions);
+        }
+
+        // The original URL remains only in this page's memory for the copy action.
+        // Remove query parameters so they are not left in the address bar or history.
+        if (url.search || url.hash) {
+          window.history.replaceState(null, document.title, `${url.pathname}`);
+        }
+      })();
+    </script>
+  </body>
+</html>
